@@ -28,7 +28,7 @@ A **horizontal** slice ships one layer of the change. Nothing works until every 
 
 This is the rule people break most often. One team ran a 26-ticket stack sliced by layer (corpus, producer, aggregator, selector) and got roughly twenty agent runs per closed ticket, about three quarters of them rework. Their own post-mortem traced every failure class back to the horizontal slicing rather than to the implementations.
 
-Two things happen before anything is published. `to-tickets` looks for prefactoring (the principle "make the change easy, then make the easy change") and orders that work first. Then it presents the breakdown as a numbered list and quizzes you on it: is the granularity right, are the blocking edges real, should anything merge or split. Nothing reaches the tracker until you approve, and that quiz is the place to push back.
+Two things happen before anything is published. `to-tickets` looks for prefactoring (the principle "make the change easy, then make the easy change") and orders that work first. Then it presents the breakdown as a numbered list and quizzes you on it: is the granularity right, are the blocking edges real, are the seams right, should anything merge or split. Nothing reaches the tracker until you approve, and that quiz is the place to push back.
 
 ## Blocking edges
 
@@ -40,6 +40,16 @@ The edges are the point of the artifact. They work in two ways, depending on the
 | A real tracker (GitHub, Linear) | Native blocking links, or sub-issues where the tracker has them | Any ticket whose blockers are done is on the **frontier** and can be grabbed |
 
 The edges live in the ticket either way. The tracker only decides whether anything can act on them in parallel. `to-tickets` produces the artifact; running it (one session at a time, or a fleet) is your job, not the skill's.
+
+## Every ticket names its seams
+
+Tickets are published `ready-for-agent`, and implementation runs unattended, so anything the ticket leaves unsaid gets decided by an agent with nobody in the room. Where the tests go is too important to lose that way, so every ticket carries a **Seams** section: the test boundary for that slice, what to fake across it, and what must not be faked.
+
+`to-tickets` doesn't invent those seams when it doesn't have to. If you came from a spec, [to-spec](https://aihero.dev/skills-to-spec) already agreed them with you under **Testing Decisions**; `to-tickets` narrows them to the slice at hand and restates them, and the spec wins if a slice seems to pull the other way. Only when there's no spec does it propose seams itself: preferring existing ones, aiming high, keeping the total low.
+
+Seams are named by **module and interface**, never by file path ("the Order intake module's interface"). That's the same rule as the rest of the ticket, for the same reason: a module's name survives the prefactoring `to-tickets` just ordered; a path doesn't.
+
+Every ticket gets the section, including prefactors and refactor batches that add no tests at all. Those say so outright (*"None new: the existing suite over the Order intake module must stay green"*), which tells an agent something load-bearing: don't write new tests here, and treat a red suite as your failure. A missing section would be ambiguous; an explicit "none" is a decision.
 
 ## The wide-refactor exception
 
@@ -96,4 +106,4 @@ The skill stops at the artifact, and there is no auto-dispatch mode. Dispatch is
 grill-with-docs → to-spec → to-tickets → implement → code-review → retro
 ```
 
-Upstream is [to-spec](https://aihero.dev/skills-to-spec), which hands it a settled spec to slice against. Keep both in one context window, with no clear between them. Downstream is [implement](https://aihero.dev/skills-implement), which builds one ticket per fresh session, driving [tdd](https://aihero.dev/skills-tdd) for the tests and closing with [code-review](https://aihero.dev/skills-code-review). [implement-spec](https://aihero.dev/skills-implement-spec) is the other way down. It reads the same blocking edges as a task graph and builds every ready ticket in parallel on one integration branch. When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.
+Upstream is [to-spec](https://aihero.dev/skills-to-spec), which hands it a settled spec to slice against, and the seams to carry forward. Keep both in one context window, with no clear between them. Downstream is [implement](https://aihero.dev/skills-implement), which builds one ticket per fresh session, driving [tdd](https://aihero.dev/skills-tdd) for the tests at the seams the ticket names and closing with [code-review](https://aihero.dev/skills-code-review). [implement-spec](https://aihero.dev/skills-implement-spec) is the other way down. It reads the same blocking edges as a task graph and builds every ready ticket in parallel on one integration branch. When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.
